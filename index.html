@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PixelLite — Free Image Compressor, Resizer & Converter</title>
+  <meta name="description" content="Compress, resize, and convert JPG, PNG, and WebP images directly in your browser. Fast, free, and private." />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b33;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #4f7cff;
+      --ok: #22c55e;
+      --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 28px 18px 60px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.3px; }
+    .badge { font-size: 0.8rem; color: var(--muted); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
+    .hero p { margin: 0 0 22px; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .dropzone {
+      border: 2px dashed rgba(79,124,255,0.55);
+      border-radius: 14px;
+      padding: 34px 18px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(79,124,255,0.06);
+      transition: 0.15s ease;
+    }
+    .dropzone.drag { background: rgba(79,124,255,0.18); border-color: #8aa8ff; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+    input[type="number"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    button, a.btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+    .primary { background: var(--accent); color: white; }
+    .success { background: var(--ok); color: #052e16; }
+    .ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: 0.92rem; color: var(--muted); }
+    .stats strong { color: var(--text); }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+    .preview-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .preview-box img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin-top: 8px; }
+    .ad-slot {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 18px 0;
+    }
+    footer { color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">PixelLite</div>
+      <div class="badge">100% Client-Side • Private</div>
+    </header>
+
+    <section class="hero">
+      <h1>Compress, Resize & Convert Images</h1>
+      <p>No uploads to servers. Everything runs locally in your browser.</p>
+    </section>
+
+    <div class="card">
+      <div id="dropzone" class="dropzone">
+        <strong>Drop an image here</strong> or click to choose (JPG, PNG, WebP)
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+      </div>
+
+      <div class="controls">
+        <label>
+          Format
+          <select id="format">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp" selected>WebP (Best size)</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </label>
+        <label>
+          Quality (<span id="qualityVal">80</span>%)
+          <input id="quality" type="range" min="10" max="100" value="80" />
+        </label>
+        <label>
+          Max Width (px, optional)
+          <input id="maxWidth" type="number" min="50" max="8000" placeholder="Keep original" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="processBtn" class="primary" disabled>Process Image</button>
+        <a id="downloadBtn" class="success" style="display:none;" download="pixellite-image.webp">Download</a>
+        <button id="resetBtn" class="ghost" type="button">Reset</button>
+      </div>
+
+      <div id="stats" class="stats"></div>
+
+      <div id="previews" class="preview-grid" style="display:none;">
+        <div class="preview-box">
+          <span>Original</span>
+          <img id="origImg" alt="Original preview" />
+        </div>
+        <div class="preview-box">
+          <span>Output</span>
+          <img id="outImg" alt="Processed preview" />
+        </div>
+      </div>
+    </div>
+
+    <div class="ad-slot">AdSense Banner Slot (Add your AdSense script after approval)</div>
+
+    <div class="card">
+      <h2 style="margin:0 0 8px; font-size:1.1rem;">Why use PixelLite?</h2>
+      <p style="margin:0; color:var(--muted);">
+        Your files never leave your device. Ideal for blogs, e-commerce listings, resumes, and fast websites.
+      </p>
+    </div>
+
+    <footer>
+      <span>© <span id="year"></span> PixelLite</span>
+      <span>Privacy-first browser utility</span>
+    </footer>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const formatEl = document.getElementById('format');
+    const qualityEl = document.getElementById('quality');
+    const qualityVal = document.getElementById('qualityVal');
+    const maxWidthEl = document.getElementById('maxWidth');
+    const processBtn = document.getElementById('processBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statsEl = document.getElementById('stats');
+    const previewsEl = document.getElementById('previews');
+    const origImg = document.getElementById('origImg');
+    const outImg = document.getElementById('outImg');
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    let currentFile = null;
+    let origUrl = null;
+    let outUrl = null;
+
+    const fmtBytes = (b) => {
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+      return (b / 1048576).toFixed(2) + ' MB';
+    };
+
+    qualityEl.addEventListener('input', () => {
+      qualityVal.textContent = qualityEl.value;
+      if (currentFile) processImage();
+    });
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('drag');
+      if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) loadFile(fileInput.files[0]);
+    });
+
+    function loadFile(file) {
+      if (!file.type.startsWith('image/')) return;
+      currentFile = file;
+      if (origUrl) URL.revokeObjectURL(origUrl);
+      origUrl = URL.createObjectURL(file);
+      origImg.src = origUrl;
+      previewsEl.style.display = 'grid';
+      processBtn.disabled = false;
+      processImage();
+    }
+
+    function processImage() {
+      if (!currentFile) return;
+      const img = new Image();
+      img.onload = () => {
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        const maxW = parseInt(maxWidthEl.value, 10);
+        if (maxW && w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const mime = formatEl.value;
+        const q = parseInt(qualityEl.value, 10) / 100;
+
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          if (outUrl) URL.revokeObjectURL(outUrl);
+          outUrl = URL.createObjectURL(blob);
+          outImg.src = outUrl;
+
+          const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+          const base = currentFile.name.replace(/\.[^.]+$/, '');
+          downloadBtn.href = outUrl;
+          downloadBtn.download = `${base}-pixellite.${ext}`;
+          downloadBtn.style.display = 'inline-flex';
+
+          const diff = (((blob.size - currentFile.size) / currentFile.size) * 100).toFixed(1);
+          const diffText = diff <= 0 ? `${Math.abs(diff)}% smaller` : `${diff}% larger`;
+
+          statsEl.innerHTML = `
+            <div>Original: <strong>${fmtBytes(currentFile.size)}</strong> (${img.naturalWidth}×${img.naturalHeight})</div>
+            <div>Output: <strong>${fmtBytes(blob.size)}</strong> (${w}×${h})</div>
+            <div>Change: <strong>${diffText}</strong></div>
+          `;
+        }, mime, q);
+      };
+      img.src = origUrl;
+    }
+
+    processBtn.addEventListener('click', processImage);
+    formatEl.addEventListener('change', () => currentFile && processImage());
+    maxWidthEl.addEventListener('change', () => currentFile && processImage());
+
+    resetBtn.addEventListener('click', () => {
+      currentFile = null;
+      fileInput.value = '';
+      maxWidthEl.value = '';
+      processBtn.disabled = true;
+      downloadBtn.style.display = 'none';
+      previewsEl.style.display = 'none';
+      statsEl.innerHTML = '';
+    });
+  </script>
+</body>
+</html>
